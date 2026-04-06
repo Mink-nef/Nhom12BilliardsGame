@@ -1,0 +1,157 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Billiards Online</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+    <div id="game-container">
+        <div id="auth-screen" class="overlay">
+            <div class="menu-card auth-card">
+                <h1 class="game-title">PRO BILLIARDS</h1>
+                <p class="auth-sub">Đăng nhập hoặc đăng ký để chơi</p>
+                <div class="auth-tabs">
+                    <button type="button" id="tab-login" class="auth-tab active">Đăng nhập</button>
+                    <button type="button" id="tab-register" class="auth-tab">Đăng ký</button>
+                </div>
+                <div id="form-login" class="auth-form">
+                    <input type="text" id="login-user" placeholder="Tên đăng nhập" autocomplete="username" maxlength="24">
+                    <input type="password" id="login-pass" placeholder="Mật khẩu" autocomplete="current-password">
+                    <p id="auth-error-login" class="auth-error"></p>
+                    <button type="button" id="btn-login" class="menu-btn primary">VÀO GAME</button>
+                </div>
+                <div id="form-register" class="auth-form" style="display:none">
+                    <input type="text" id="reg-user" placeholder="Tên đăng nhập (≥3 ký tự)" maxlength="24">
+                    <input type="text" id="reg-display" placeholder="Tên hiển thị trong trận" maxlength="20">
+                    <input type="password" id="reg-pass" placeholder="Mật khẩu (≥4 ký tự)" autocomplete="new-password">
+                    <p id="auth-error-reg" class="auth-error"></p>
+                    <button type="button" id="btn-register" class="menu-btn primary">TẠO TÀI KHOẢN</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="main-menu" class="overlay" style="display: none;">
+            <div class="menu-card">
+                <h1 class="game-title">PRO BILLIARDS</h1>
+                <p class="welcome-line">Xin chào, <strong id="welcome-name">—</strong></p>
+                <button type="button" id="btn-logout" class="link-btn">Đăng xuất</button>
+                <label class="field-label">Chế độ offline</label>
+                <select id="offline-mode-select">
+                    <option value="8ball">8-Ball (15 bi - WPA)</option>
+                    <option value="9ball">9-Ball (9 bi - WPA)</option>
+                    <option value="10ball">10-Ball (10 bi - WPA)</option>
+                </select>
+                <div class="menu-buttons">
+                    <button type="button" id="btn-offline" class="menu-btn primary">CHƠI OFFLINE</button>
+                    <button type="button" id="btn-show-online" class="menu-btn secondary">LOBBY ONLINE</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="lobby-menu" class="overlay" style="display: none;">
+            <div class="menu-card lobby-card">
+                <div class="lobby-header">
+                    <h3>Phòng chờ</h3>
+                    <button type="button" id="btn-open-create" class="create-room-btn">+ Tạo phòng</button>
+                </div>
+                <div id="room-list" class="room-list"></div>
+                <button type="button" id="btn-back-main" class="menu-btn secondary">Quay lại</button>
+            </div>
+        </div>
+
+        <div id="create-room-modal" class="overlay" style="display: none; background: rgba(0,0,0,0.95);">
+            <div class="menu-card">
+                <h3>Tạo phòng online</h3>
+                <input type="text" id="room-name-input" placeholder="Tên phòng">
+                <select id="online-game-mode-select">
+                    <option value="8ball">8-Ball (15 bi)</option>
+                    <option value="9ball">9-Ball (9 bi)</option>
+                    <option value="10ball">10-Ball (10 bi)</option>
+                </select>
+                <input type="password" id="room-pass-input" placeholder="Mật khẩu phòng (để trống = mở)">
+                <div class="menu-buttons">
+                    <button type="button" id="btn-create-confirm" class="menu-btn primary">Tạo</button>
+                    <button type="button" id="btn-close-create" class="menu-btn secondary">Hủy</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="join-pass-modal" class="overlay" style="display: none; background: rgba(0,0,0,0.92); z-index: 120;">
+            <div class="menu-card">
+                <h3>Phòng có mật khẩu</h3>
+                <p class="auth-sub">Nhập đúng mật khẩu chủ phòng đặt mới vào được.</p>
+                <input type="password" id="join-pass-input" placeholder="Mật khẩu phòng">
+                <p id="join-pass-error" class="auth-error"></p>
+                <div class="menu-buttons">
+                    <button type="button" id="btn-join-pass-confirm" class="menu-btn primary">Vào phòng</button>
+                    <button type="button" id="btn-join-pass-cancel" class="menu-btn secondary">Hủy</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="game-ui" style="display: none;">
+            <div class="top-header">
+                <span id="mode-display-title" class="mode-badge">8-BALL</span>
+            </div>
+            <div class="main-layout">
+                <div class="control-panel">
+                    <div class="player-card" id="p1-card">
+                        <div id="p1-name" class="p-name">-</div>
+                        <div id="p1-score" class="p-score">0</div>
+                    </div>
+                    <div class="player-card" id="p2-card">
+                        <div id="p2-name" class="p-name">-</div>
+                        <div id="p2-score" class="p-score">0</div>
+                    </div>
+                    <div class="cue-panel">
+                        <div class="cue-panel-title">Gậy bi-a</div>
+                        <div id="cue-thumb-row" class="cue-thumb-row"></div>
+                    </div>
+                    <div id="table-hud" class="table-hud-below" aria-hidden="true">
+                        <div class="turn-pill" id="turn-pill">Lượt của bạn</div>
+                        <p class="hud-hint">Rê chuột để ngắm, giữ chuột để lấy lực và thả để bắn. Tâm ngắm dùng ghost-ball marker để đọc các cú cắt mỏng rõ hơn.</p>
+                        <div class="hud-row">
+                            <div class="power-box">
+                                <span class="power-label">Lực đánh</span>
+                                <div class="power-track"><div id="power-fill" class="power-fill"></div></div>
+                            </div>
+                            <div class="spin-box">
+                                <span class="spin-label">Áp phê</span>
+                                <div id="spin-rim" class="spin-rim">
+                                    <div id="spin-knob" class="spin-knob"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chat-panel" id="chat-panel">
+                        <div class="chat-panel-head">
+                            <span class="chat-title">Bàn chat</span>
+                            <span id="chat-status" class="chat-status">Offline</span>
+                        </div>
+                        <div id="chat-log" class="chat-log"></div>
+                        <div class="chat-compose">
+                            <input type="text" id="chat-input" maxlength="180" placeholder="Nhắn gì đó cho đối thủ...">
+                            <button type="button" id="chat-send-btn" class="chat-send-btn">Gửi</button>
+                        </div>
+                    </div>
+                    <button type="button" id="btn-exit-game" class="exit-btn">Rời trận</button>
+                </div>
+                <div class="game-table-column">
+                    <div id="phaser-container-wrapper">
+                        <div id="phaser-error" class="phaser-error" style="display:none"></div>
+                        <div id="phaser-container"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="game.js"></script>
+</body>
+</html>
+
+
